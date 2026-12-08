@@ -226,10 +226,10 @@
                         <div class="mt-6 pt-6 border-t border-gray-700">
                             <h4 class="font-bold text-amber-400 mb-3">Scan Controls</h4>
                             <div class="space-y-3">
-                                <button id="startScan" class="w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded transition-colors">
+                                <button id="startScan" class="disabled:opacity-50 disabled:cursor-not-allowed w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded transition-colors">
                                     Start Scan
                                 </button>
-                                <button id="stopScan" class="w-full px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded transition-colors" disabled>
+                                <button id="stopScan" class="disabled:opacity-50 disabled:cursor-not-allowed w-full px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded transition-colors" disabled>
                                     Stop Scan
                                 </button>
                                 <button id="resetNetwork" class="w-full px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded transition-colors">
@@ -319,6 +319,7 @@
         </div>
     </footer>
     
+    <script src="common.js"></script>
     <script>
         class NetworkSimulator {
             constructor() {
@@ -326,7 +327,7 @@
                     'web-server': {
                         title: 'Web Server Audit',
                         description: 'Perform a comprehensive scan of a web server to identify running services, open ports, and potential security issues.',
-                        command: 'nmap -sS -sV -p 1-1000 -T4 webserver.example.com',
+                        command: 'nmap -sS -sV -T4 webserver.example.com',
                         steps: [
                             'Host discovery and port scanning',
                             'Service version detection',
@@ -348,7 +349,8 @@
                         },
                         output: [
                             'Starting Nmap scan...',
-                            'Host webserver.example.com (192.168.1.100) appears to be up.',
+                            'Nmap scan report for webserver.example.com (192.168.1.100)',
+                            'Host is up (0.0012s latency).',
                             'PORT     STATE SERVICE    VERSION',
                             '22/tcp   open  ssh        OpenSSH 8.2p1',
                             '80/tcp   open  http       Apache httpd 2.4.41',
@@ -356,7 +358,7 @@
                             '3306/tcp open  mysql      MySQL 8.0.19',
                             '8080/tcp open  http-proxy Squid http proxy 4.10',
                             'Service detection performed.',
-                            'Nmap done: 1 IP address (1 host up) scanned.'
+                            'Nmap done: 1 IP address (1 host up) scanned in 14.21 seconds'
                         ]
                     },
                     'network-inventory': {
@@ -395,19 +397,18 @@
                             'Scanning 256 hosts in 192.168.1.0/24',
                             'Host 192.168.1.1 appears to be up (Router).',
                             'Host 192.168.1.10 appears to be up (PC-1).',
-                            'Host 192.168.1.10 appears to be up (PC-2).',
                             'Host 192.168.1.20 appears to be up (Server).',
                             'Host 192.168.1.25 appears to be up (Printer).',
                             'Host 192.168.1.30 appears to be up (Phone-1).',
                             'Host 192.168.1.35 appears to be up (Phone-2).',
-                            '6 hosts discovered out of 256 scanned.',
+                            'Nmap done: 256 IP addresses (6 hosts up) scanned.',
                             'Network inventory scan completed.'
                         ]
                     },
                     'security-assessment': {
                         title: 'Security Assessment',
                         description: 'Conduct a comprehensive security evaluation including vulnerability scanning, service enumeration, and risk assessment.',
-                        command: 'nmap -A -sV -sC --script vuln -p- target.com',
+                        command: 'nmap -A --script vuln -p- target.com',
                         steps: [
                             'Full port scanning',
                             'Service enumeration',
@@ -435,7 +436,7 @@
                             'Vulnerability scanning scripts loaded',
                             'PORT     STATE SERVICE     VERSION',
                             '22/tcp   open  ssh         OpenSSH 7.6p1',
-                            '| ssh-brute: Accounts: No valid accounts found',
+                            '| ssh-hostkey: 2048 RSA, 256 ECDSA, 256 ED25519',
                             '80/tcp   open  http        Apache httpd 2.4.29',
                             '| http-vuln-cve2017-1001000: VULNERABLE',
                             '| http-enum: Found: /admin/, /login/, /backup/',
@@ -443,7 +444,7 @@
                             '| ssl-heartbleed: VULNERABLE',
                             '|_ssl-cert: Subject: commonName=target.com',
                             '3306/tcp open  mysql       MySQL 5.7.32',
-                            '| mysql-brute: Accounts: No valid accounts found',
+                            '| mysql-info: Protocol 10, Version 5.7.32',
                             'Security assessment completed.',
                             'WARNING: 2 vulnerabilities detected!'
                         ]
@@ -465,6 +466,7 @@
                                 { id: 'decoy2', name: 'Decoy 2', x: 150, y: 150, status: 'decoy' },
                                 { id: 'decoy3', name: 'Decoy 3', x: 150, y: 250, status: 'decoy' },
                                 { id: 'decoy4', name: 'Decoy 4', x: 150, y: 300, status: 'decoy' },
+                                { id: 'decoy5', name: 'Decoy 5', x: 150, y: 350, status: 'decoy' },
                                 { id: 'ids', name: 'IDS/IPS', x: 300, y: 175, status: 'online' },
                                 { id: 'target', name: 'Target', x: 450, y: 200, status: 'online' }
                             ],
@@ -474,12 +476,13 @@
                                 { source: 'decoy2', target: 'ids' },
                                 { source: 'decoy3', target: 'ids' },
                                 { source: 'decoy4', target: 'ids' },
+                                { source: 'decoy5', target: 'ids' },
                                 { source: 'ids', target: 'target' }
                             ]
                         },
                         output: [
                             'Initializing stealth reconnaissance mode...',
-                            'Configuring timing template: Paranoid (-T1)',
+                            'Configuring timing template: Sneaky (-T1)',
                             'Enabling packet fragmentation (-f)',
                             'Generating decoy traffic patterns',
                             'Deploying 5 random decoy hosts',
@@ -491,8 +494,8 @@
                             '22/tcp   filtered ssh',
                             '80/tcp   open     http',
                             '443/tcp  open     https',
-                            'Scan completed without detection',
-                            'Stealth reconnaissance successful'
+                            'Scan completed (decoys and fragmentation reduce, not eliminate, detection)',
+                            'Stealth reconnaissance finished'
                         ]
                     }
                 };
@@ -533,6 +536,13 @@
             }
             
             loadScenario(scenarioId) {
+                if (this.isScanning) {
+                    this.isScanning = false;
+                    clearInterval(this.scanInterval);
+                    document.getElementById('startScan').disabled = false;
+                    document.getElementById('stopScan').disabled = true;
+                }
+                this.updateProgress(0, 'Ready to scan');
                 this.currentScenario = scenarioId;
                 const scenario = this.scenarios[scenarioId];
                 
@@ -542,21 +552,21 @@
                 // Update scenario details
                 const detailsContainer = document.getElementById('scenarioDetails');
                 detailsContainer.innerHTML = `
-                    <h3 class="font-orbitron text-2xl font-bold text-cyan-400 mb-4">${scenario.title}</h3>
-                    <p class="text-gray-300 mb-6">${scenario.description}</p>
+                    <h3 class="font-orbitron text-2xl font-bold text-cyan-400 mb-4">${escapeHtml(scenario.title)}</h3>
+                    <p class="text-gray-300 mb-6">${escapeHtml(scenario.description)}</p>
                     
                     <div class="grid md:grid-cols-2 gap-6">
                         <div>
                             <h4 class="font-bold text-green-400 mb-3">Execution Steps</h4>
                             <ol class="list-decimal list-inside space-y-2 text-gray-300">
-                                ${scenario.steps.map(step => `<li>${step}</li>`).join('')}
+                                ${scenario.steps.map(step => `<li>${escapeHtml(step)}</li>`).join('')}
                             </ol>
                         </div>
                         
                         <div>
                             <h4 class="font-bold text-amber-400 mb-3">Command Breakdown</h4>
                             <div class="font-mono text-sm text-gray-300 bg-gray-800 p-3 rounded mb-4">
-                                ${scenario.command}
+                                ${escapeHtml(scenario.command)}
                             </div>
                             <div class="text-sm text-gray-400">
                                 ${this.getCommandExplanation(scenario.command)}
@@ -574,9 +584,9 @@
             
             getCommandExplanation(command) {
                 const explanations = {
-                    'web-server': '-sS: TCP SYN scan, -sV: Service detection, -p 1-1000: Scan ports 1-1000, -T4: Aggressive timing',
+                    'web-server': '-sS: TCP SYN scan, -sV: Service detection, -T4: Aggressive timing. No -p, so Nmap scans its default top 1,000 TCP ports (which include 3306 and 8080).',
                     'network-inventory': '-sn: Host discovery, -T4: Aggressive timing, 192.168.1.0/24: Target network',
-                    'security-assessment': '-A: Aggressive scan, -sV: Service detection, -sC: Default scripts, --script vuln: Vulnerability scripts, -p-: All ports',
+                    'security-assessment': '-A: Aggressive scan (turns on -sV version detection, -O OS detection, -sC default scripts and --traceroute), --script vuln: Vulnerability scripts, -p-: All 65,535 ports',
                     'stealth-recon': '-sS: TCP SYN scan, -T1: Paranoid timing, -f: Fragment packets, --data-length 10: Add padding, -D RND:5: Random decoys'
                 };
                 return explanations[this.currentScenario] || 'Custom scan configuration';
@@ -613,6 +623,7 @@
                 };
                 
                 this.chart.setOption(option);
+                window.addEventListener('resize', () => this.chart.resize());
             }
             
             updateNetworkChart(network) {
@@ -658,9 +669,9 @@
                 document.getElementById('stopScan').disabled = false;
                 
                 this.clearTerminal();
-                this.addTerminalLine('nmap-builder@simulator:~$', 'terminal-prompt');
-                this.addTerminalLine(` ${this.scenarios[this.currentScenario].command}`, 'terminal-command');
+                this.addPromptLine(this.scenarios[this.currentScenario].command);
                 
+                this.setNodesScanning(true);
                 this.scanInterval = setInterval(() => {
                     this.updateScan();
                 }, 500);
@@ -675,7 +686,8 @@
                 document.getElementById('startScan').disabled = false;
                 document.getElementById('stopScan').disabled = true;
                 
-                this.addTerminalLine('\nScan interrupted by user.', 'terminal-info');
+                this.addTerminalLine('Scan interrupted by user.', 'terminal-error');
+                this.setNodesScanning(false);
                 this.updateProgress(0, 'Scan stopped');
             }
             
@@ -713,6 +725,17 @@
                 document.getElementById('stopScan').disabled = true;
                 
                 this.updateProgress(100, 'Scan completed');
+                this.setNodesScanning(false);
+            }
+            
+            // Colour reachable hosts amber while scanning, back to normal after
+            setNodesScanning(active) {
+                const network = this.scenarios[this.currentScenario].network;
+                const nodes = network.nodes.map(n => ({
+                    ...n,
+                    status: active && n.status === 'online' ? 'scanning' : n.status
+                }));
+                this.updateNetworkChart({ nodes, links: network.links });
             }
             
             resetNetwork() {
@@ -736,6 +759,20 @@
             
             clearTerminal() {
                 document.getElementById('terminalOutput').innerHTML = '';
+            }
+            
+            addPromptLine(command) {
+                const terminal = document.getElementById('terminalOutput');
+                const line = document.createElement('div');
+                line.className = 'terminal-line';
+                const prompt = document.createElement('span');
+                prompt.className = 'terminal-prompt';
+                prompt.textContent = 'nmap-builder@simulator:~$ ';
+                const cmd = document.createElement('span');
+                cmd.className = 'terminal-command';
+                cmd.textContent = command;
+                line.append(prompt, cmd);
+                terminal.appendChild(line);
             }
             
             addTerminalLine(text, className = '') {
@@ -762,6 +799,7 @@
                     entries.forEach(entry => {
                         if (entry.isIntersecting) {
                             this.animateElement(entry.target);
+                            observer.unobserve(entry.target);
                         }
                     });
                 }, observerOptions);
@@ -772,6 +810,11 @@
             }
             
             animateElement(element) {
+                if (typeof anime !== 'function') {
+                    element.style.opacity = 1;
+                    element.style.transform = 'none';
+                    return;
+                }
                 if (element.classList.contains('fade-in')) {
                     anime({
                         targets: element,

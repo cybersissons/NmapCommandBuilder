@@ -70,12 +70,6 @@ class NmapCommandBuilder {
                 this.loadExample(command);
             });
         });
-        
-        // Mobile menu
-        document.getElementById('mobileMenuBtn').addEventListener('click', () => {
-            // Mobile menu functionality would go here
-            alert('Mobile menu - navigate to other pages');
-        });
     }
     
     updateCommand() {
@@ -94,7 +88,7 @@ class NmapCommandBuilder {
         if (portType === 'all') {
             command += ' -p-';
         } else if (portType === 'custom') {
-            const customPorts = document.getElementById('customPorts').value;
+            const customPorts = document.getElementById('customPorts').value.replace(/\s+/g, '');
             if (customPorts) {
                 command += ` -p ${customPorts}`;
             }
@@ -126,7 +120,10 @@ class NmapCommandBuilder {
         // Output format
         const outputFormat = document.querySelector('input[name="outputFormat"]:checked').value;
         if (outputFormat) {
-            command += ` ${outputFormat} output.txt`;
+            // -oX writes XML, -oN plain text, -oA takes a basename and adds
+            // .nmap/.xml/.gnmap itself
+            const outFile = { '-oX': 'scan.xml', '-oN': 'scan.txt', '-oA': 'scan' }[outputFormat] || 'scan.txt';
+            command += ` ${outputFormat} ${outFile}`;
         }
         
         // Verbosity
@@ -136,11 +133,12 @@ class NmapCommandBuilder {
         }
         
         // Target host
-        const targetHost = document.getElementById('targetHost').value;
+        const targetHost = document.getElementById('targetHost').value.trim();
         if (targetHost) {
             command += ` ${targetHost}`;
         }
         
+        this.target = targetHost;
         this.command = command;
         this.displayCommand();
     }
@@ -153,16 +151,21 @@ class NmapCommandBuilder {
             return;
         }
         
-        // Syntax highlighting
-        let highlighted = this.command
-            .replace(/^(nmap)/, '<span class="syntax-command">$1</span>')
-            .replace(/(-[a-zA-Z][a-zA-Z0-9]*)/g, '<span class="syntax-flag">$1</span>')
-            .replace(/(\b(?:[0-9]{1,3}\.){3}[0-9]{1,3}\b|\b[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9]*\.[a-zA-Z]{2,}\b)/g, '<span class="syntax-target">$1</span>');
+        // Syntax highlighting. Work token by token on the plain command and
+        // escape each token, so the highlighter never rewrites its own markup
+        // and user input can't inject HTML.
+        const highlighted = this.command.split(' ').map((tok, i) => {
+            const safe = escapeHtml(tok);
+            if (i === 0) return `<span class="syntax-command">${safe}</span>`;
+            if (tok.startsWith('-')) return `<span class="syntax-flag">${safe}</span>`;
+            if (tok === this.target) return `<span class="syntax-target">${safe}</span>`;
+            return safe;
+        }).join(' ');
         
         output.innerHTML = highlighted;
         
         // Animate the command update
-        anime({
+        if (typeof anime === 'function') anime({
             targets: output,
             scale: [0.95, 1],
             opacity: [0.7, 1],
@@ -177,7 +180,7 @@ class NmapCommandBuilder {
             return;
         }
         
-        navigator.clipboard.writeText(this.command).then(() => {
+        copyText(this.command).then(() => {
             this.showNotification('Command copied to clipboard!', 'success');
             
             // Animate copy button
@@ -194,57 +197,54 @@ class NmapCommandBuilder {
     }
     
     loadExample(command) {
-        // Parse the example command and update the UI
-        const parts = command.split(' ');
+        // Parse the example command and update the UI.
+        // Flags like "-p 22,80" and "--script vuln" take a separate argument,
+        // so walk the tokens instead of assuming one token per option.
+        const parts = command.trim().split(/\s+/);
         const target = parts[parts.length - 1];
         
-        // Set target host
+        this.resetForm();
         document.getElementById('targetHost').value = target;
         
-        // Reset all options
-        this.resetForm();
+        const setRadio = (name, value) => {
+            const el = document.querySelector(`input[name="${name}"][value="${value}"]`);
+            if (el) el.checked = true;
+        };
+        const setCustomPorts = (ports) => {
+            setRadio('portType', 'custom');
+            const box = document.getElementById('customPorts');
+            box.value = ports;
+            box.classList.remove('hidden');
+        };
         
-        // Parse command options
         for (let i = 1; i < parts.length - 1; i++) {
             const part = parts[i];
             
-            switch (part) {
-                case '-sS':
-                    document.querySelector('input[value="-sS"]').checked = true;
-                    break;
-                case '-sT':
-                    document.querySelector('input[value="-sT"]').checked = true;
-                    break;
-                case '-sU':
-                    document.querySelector('input[value="-sU"]').checked = true;
-                    break;
-                case '-A':
-                    document.querySelector('input[value="-A"]').checked = true;
-                    break;
-                case '-T4':
-                    document.querySelector('input[value="-T4"]').checked = true;
-                    break;
-                case '-p-':
-                    document.querySelector('input[value="all"]').checked = true;
-                    break;
-                case '-Pn':
-                    document.getElementById('skipDiscovery').checked = true;
-                    break;
-                case '-sV':
-                    document.getElementById('serviceDetection').checked = true;
-                    break;
-                case '-O':
-                    document.getElementById('osDetection').checked = true;
-                    break;
-                case '--open':
-                    document.getElementById('showOpen').checked = true;
-                    break;
-                default:
-                    if (part.startsWith('-p')) {
-                        document.querySelector('input[value="custom"]').checked = true;
-                        document.getElementById('customPorts').value = part.substring(2);
-                        document.getElementById('customPorts').classList.remove('hidden');
-                    }
+            if (['-sS', '-sT', '-sU', '-A'].includes(part)) {
+                setRadio('scanType', part);
+            } else if (/^-T[0-5]$/.test(part)) {
+                setRadio('timing', part);
+            } else if (part === '-p-') {
+                setRadio('portType', 'all');
+            } else if (part === '-p') {
+                setCustomPorts(parts[++i] || '');
+            } else if (part.startsWith('-p') && part.length > 2 && !part.startsWith('-P')) {
+                setCustomPorts(part.substring(2));
+            } else if (part === '-Pn') {
+                document.getElementById('skipDiscovery').checked = true;
+            } else if (part === '-sV') {
+                document.getElementById('serviceDetection').checked = true;
+            } else if (part === '-O') {
+                document.getElementById('osDetection').checked = true;
+            } else if (part === '--open') {
+                document.getElementById('showOpen').checked = true;
+            } else if (part === '--script') {
+                document.getElementById('nseScript').value = `--script ${parts[++i] || ''}`;
+            } else if (['-oX', '-oN', '-oA'].includes(part)) {
+                setRadio('outputFormat', part);
+                i++; // skip file name
+            } else if (part === '-v' || part === '-vv') {
+                setRadio('verbosity', part);
             }
         }
         
@@ -254,9 +254,9 @@ class NmapCommandBuilder {
     
     resetForm() {
         // Reset all form elements to defaults
-        document.querySelector('input[value="-sS"]').checked = true;
-        document.querySelector('input[value="-T3"]').checked = true;
-        document.querySelector('input[value="default"]').checked = true;
+        document.querySelector('input[name="scanType"][value="-sS"]').checked = true;
+        document.querySelector('input[name="timing"][value="-T3"]').checked = true;
+        document.querySelector('input[name="portType"][value="default"]').checked = true;
         document.getElementById('customPorts').classList.add('hidden');
         document.getElementById('customPorts').value = '';
         document.getElementById('serviceDetection').checked = false;
@@ -264,8 +264,8 @@ class NmapCommandBuilder {
         document.getElementById('skipDiscovery').checked = false;
         document.getElementById('showOpen').checked = false;
         document.getElementById('nseScript').value = '';
-        document.querySelector('input[value=""]').checked = true; // output format
-        document.querySelectorAll('input[name="verbosity"]')[0].checked = true;
+        document.querySelector('input[name="outputFormat"][value=""]').checked = true;
+        document.querySelector('input[name="verbosity"][value=""]').checked = true;
     }
     
     showNotification(message, type = 'info') {
@@ -300,17 +300,17 @@ class NmapCommandBuilder {
         setTimeout(() => {
             notification.classList.add('translate-x-full');
             setTimeout(() => {
-                document.body.removeChild(notification);
+                notification.remove();
             }, 300);
         }, 3000);
     }
     
     initializeAnimations() {
-        // Initialize Splitting.js for text animations
-        Splitting();
+        // Initialize Splitting.js for text animations (optional)
+        if (typeof Splitting === 'function') Splitting();
         
-        // Typewriter effect for hero
-        new Typed('#typed-text', {
+        // Typewriter effect for hero (optional)
+        if (typeof Typed === 'function') new Typed('#typed-text', {
             strings: [
                 'Interactive Network Scanner',
                 'Professional Security Tool',
@@ -335,6 +335,7 @@ class NmapCommandBuilder {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     this.animateElement(entry.target);
+                    observer.unobserve(entry.target);
                 }
             });
         }, observerOptions);
@@ -346,6 +347,12 @@ class NmapCommandBuilder {
     }
     
     animateElement(element) {
+        if (typeof anime !== 'function') {
+            // Library didn't load: just show the content
+            element.style.opacity = 1;
+            element.style.transform = 'none';
+            return;
+        }
         if (element.classList.contains('fade-in')) {
             anime({
                 targets: element,
@@ -468,7 +475,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // Add some interactive hover effects
 document.addEventListener('DOMContentLoaded', () => {
     // Glow effect on hover for panels
-    document.querySelectorAll('.glass').forEach(panel => {
+    document.querySelectorAll('.glass:not(nav)').forEach(panel => {
         panel.addEventListener('mouseenter', () => {
             anime({
                 targets: panel,

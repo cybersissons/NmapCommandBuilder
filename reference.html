@@ -251,6 +251,7 @@
         </div>
     </footer>
     
+    <script src="common.js"></script>
     <script>
         // Nmap Command Database
         const commandDatabase = [
@@ -262,7 +263,7 @@
                 command: 'nmap -sn 192.168.1.0/24',
                 flags: ['-sn'],
                 description: 'Host discovery without port scanning (ping sweep)',
-                details: 'Uses ICMP echo requests, TCP SYN to port 443, TCP ACK to port 80, and ICMP timestamp requests. Requires root privileges for ARP scan on local networks.',
+                details: 'As root, sends an ICMP echo request, TCP SYN to port 443, TCP ACK to port 80, and an ICMP timestamp request (on a local Ethernet segment it uses ARP instead). Without root it falls back to TCP connect attempts to ports 80 and 443.',
                 example: 'nmap -sn 192.168.1.0/24',
                 useCase: 'Network inventory, finding live hosts'
             },
@@ -273,7 +274,7 @@
                 command: 'nmap -PR -sn 192.168.1.0/24',
                 flags: ['-PR', '-sn'],
                 description: 'ARP ping scan for local network discovery',
-                details: 'Forces ARP ping for host discovery. Most reliable method on Ethernet networks, works even when hosts block ICMP.',
+                details: 'Uses ARP requests for host discovery. Most reliable method on a local Ethernet segment and works even when hosts block ICMP. Only works on the same subnet and needs root.',
                 example: 'nmap -PR -sn 192.168.1.0/24',
                 useCase: 'Local network discovery, bypassing ICMP filters'
             },
@@ -330,8 +331,8 @@
                 command: 'nmap -p 22,80,443 target.com',
                 flags: ['-p'],
                 description: 'Scan specific ports',
-                details: 'Allows specification of individual ports, ranges, or comma-separated lists. Can combine TCP and UDP port specifications.',
-                example: 'nmap -p T:22,80,443,U:53,161 target.com',
+                details: 'Allows specification of individual ports, ranges, or comma-separated lists. Can combine TCP and UDP port specifications with T: and U: prefixes, as long as a UDP scan (-sU) and a TCP scan type are both enabled.',
+                example: 'nmap -sS -sU -p T:22,80,443,U:53,161 target.com',
                 useCase: 'Targeted port scanning, service-specific reconnaissance'
             },
             {
@@ -362,11 +363,11 @@
                 id: 10,
                 category: 'service',
                 difficulty: 'medium',
-                command: 'nmap -sV --version-intensity 5 target.com',
+                command: 'nmap -sV --version-intensity 9 target.com',
                 flags: ['-sV', '--version-intensity'],
-                description: 'Aggressive version detection',
-                details: 'Increases probe intensity for version detection (0-9, default 7). Higher values try more probes but take longer.',
-                example: 'nmap -sV --version-intensity 9 target.com',
+                description: 'Tune version detection intensity',
+                details: 'Sets how many probes version detection tries (0-9, default 7). Higher values try more probes and are more likely to identify odd services but take longer; lower values are faster. --version-all is the same as 9.',
+                example: 'nmap -sV --version-light target.com',
                 useCase: 'When standard version detection fails'
             },
             
@@ -450,7 +451,7 @@
                 description: 'Minimum packet transmission rate',
                 details: 'Sends packets at least at specified rate (packets per second). Useful for controlling scan speed and network impact.',
                 example: 'nmap --min-rate 1000 --max-rate 2000 target.com',
-                useCase: 'Rate-limited environments, IDS evasion'
+                useCase: 'Speeding up large scans on reliable networks (use --max-rate to cap noise)'
             },
             
             // Evasion Techniques
@@ -461,7 +462,7 @@
                 command: 'nmap -f target.com',
                 flags: ['-f'],
                 description: 'Fragment packets',
-                details: 'Splits IP header over several packets to evade simple packet filters. Some firewalls can\'t handle fragmented packets properly.',
+                details: 'Splits the TCP header across several small IP fragments to slip past simple packet filters. Modern firewalls and IDS usually reassemble fragments, so results vary. Requires root.',
                 example: 'nmap -f -sS target.com',
                 useCase: 'Firewall evasion, packet filter bypass'
             },
@@ -527,8 +528,8 @@
                 document.querySelectorAll('.filter-btn').forEach(btn => {
                     btn.addEventListener('click', (e) => {
                         document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-                        e.target.classList.add('active');
-                        this.currentCategory = e.target.dataset.category;
+                        e.currentTarget.classList.add('active');
+                        this.currentCategory = e.currentTarget.dataset.category;
                         this.filterCommands();
                     });
                 });
@@ -559,9 +560,9 @@
                     if (!showHard && cmd.difficulty === 'hard') return false;
                     
                     // Search filter
-                    if (searchTerm && !cmd.command.toLowerCase().includes(searchTerm) && 
-                        !cmd.description.toLowerCase().includes(searchTerm) &&
-                        !cmd.flags.some(flag => flag.toLowerCase().includes(searchTerm))) {
+                    const haystack = [cmd.command, cmd.description, cmd.details, cmd.useCase, cmd.example, ...cmd.flags]
+                        .join(' ').toLowerCase();
+                    if (searchTerm && !haystack.includes(searchTerm.trim())) {
                         return false;
                     }
                     
@@ -587,15 +588,15 @@
                     <div class="command-card glass rounded-lg p-6 difficulty-${cmd.difficulty}" data-id="${cmd.id}">
                         <div class="flex items-start justify-between mb-4">
                             <div class="flex-1">
-                                <div class="font-mono text-lg text-cyan-400 mb-2">${cmd.command}</div>
-                                <p class="text-gray-300 mb-2">${cmd.description}</p>
+                                <div class="font-mono text-lg text-cyan-400 mb-2">${escapeHtml(cmd.command)}</div>
+                                <p class="text-gray-300 mb-2">${escapeHtml(cmd.description)}</p>
                                 <div class="flex items-center gap-2 text-sm">
-                                    <span class="px-2 py-1 bg-gray-700 rounded text-xs">${cmd.category}</span>
+                                    <span class="px-2 py-1 bg-gray-700 rounded text-xs">${escapeHtml(cmd.category)}</span>
                                     <span class="px-2 py-1 rounded text-xs difficulty-${cmd.difficulty}">${cmd.difficulty}</span>
                                 </div>
                             </div>
                             <button class="copy-btn ml-4 px-3 py-1 bg-cyan-600 hover:bg-cyan-700 text-white rounded text-sm transition-colors" 
-                                    data-command="${cmd.command}">
+                                    data-command="${escapeHtml(cmd.command)}">
                                 Copy
                             </button>
                         </div>
@@ -603,13 +604,13 @@
                         <div class="expandable-content">
                             <div class="border-t border-gray-700 pt-4">
                                 <h4 class="font-bold text-amber-400 mb-2">Details</h4>
-                                <p class="text-gray-400 text-sm mb-4">${cmd.details}</p>
+                                <p class="text-gray-400 text-sm mb-4">${escapeHtml(cmd.details)}</p>
                                 
                                 <h4 class="font-bold text-green-400 mb-2">Example</h4>
-                                <div class="font-mono text-sm text-gray-300 bg-gray-800 p-2 rounded mb-4">${cmd.example}</div>
+                                <div class="font-mono text-sm text-gray-300 bg-gray-800 p-2 rounded mb-4">${escapeHtml(cmd.example)}</div>
                                 
                                 <h4 class="font-bold text-cyan-400 mb-2">Use Case</h4>
-                                <p class="text-gray-400 text-sm">${cmd.useCase}</p>
+                                <p class="text-gray-400 text-sm">${escapeHtml(cmd.useCase)}</p>
                             </div>
                         </div>
                         
@@ -627,15 +628,17 @@
                 // Expand/collapse functionality
                 document.querySelectorAll('.expand-btn').forEach(btn => {
                     btn.addEventListener('click', (e) => {
-                        const card = e.target.closest('.command-card');
+                        const card = e.currentTarget.closest('.command-card');
                         const content = card.querySelector('.expandable-content');
                         
                         if (content.classList.contains('expanded')) {
                             content.classList.remove('expanded');
-                            e.target.textContent = 'Show Details ▼';
+                            content.style.maxHeight = '';
+                            e.currentTarget.textContent = 'Show Details ▼';
                         } else {
                             content.classList.add('expanded');
-                            e.target.textContent = 'Hide Details ▲';
+                            content.style.maxHeight = content.scrollHeight + 'px';
+                            e.currentTarget.textContent = 'Hide Details ▲';
                         }
                     });
                 });
@@ -644,15 +647,17 @@
                 document.querySelectorAll('.copy-btn').forEach(btn => {
                     btn.addEventListener('click', (e) => {
                         e.stopPropagation();
-                        const command = e.target.dataset.command;
-                        navigator.clipboard.writeText(command).then(() => {
-                            const originalText = e.target.textContent;
-                            e.target.textContent = 'Copied!';
-                            e.target.classList.add('bg-green-600');
-                            
+                        const button = e.currentTarget;
+                        const command = button.dataset.command;
+                        copyText(command).then(() => {
+                            button.textContent = 'Copied!';
+                            button.classList.add('bg-green-600');
+                        }).catch(() => {
+                            button.textContent = 'Copy failed';
+                        }).finally(() => {
                             setTimeout(() => {
-                                e.target.textContent = originalText;
-                                e.target.classList.remove('bg-green-600');
+                                button.textContent = 'Copy';
+                                button.classList.remove('bg-green-600');
                             }, 2000);
                         });
                     });
@@ -670,6 +675,7 @@
                     entries.forEach(entry => {
                         if (entry.isIntersecting) {
                             this.animateElement(entry.target);
+                            observer.unobserve(entry.target);
                         }
                     });
                 }, observerOptions);
@@ -680,6 +686,11 @@
             }
             
             animateElement(element) {
+                if (typeof anime !== 'function') {
+                    element.style.opacity = 1;
+                    element.style.transform = 'none';
+                    return;
+                }
                 if (element.classList.contains('fade-in')) {
                     anime({
                         targets: element,

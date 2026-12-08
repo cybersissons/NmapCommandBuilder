@@ -554,27 +554,27 @@
                 <div class="glass rounded-lg p-6 glow-cyan fade-in">
                     <h3 class="font-bold text-cyan-400 mb-4">Official Documentation</h3>
                     <div class="space-y-2 text-sm">
-                        <div>• <a href="https://nmap.org/book/" class="text-cyan-400 hover:text-cyan-300">Nmap Official Guide</a></div>
-                        <div>• <a href="https://nmap.org/man/" class="text-cyan-400 hover:text-cyan-300">Command Reference</a></div>
-                        <div>• <a href="https://nmap.org/nsedoc/" class="text-cyan-400 hover:text-cyan-300">NSE Documentation</a></div>
+                        <div>• <a href="https://nmap.org/book/" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:text-cyan-300">Nmap Official Guide</a></div>
+                        <div>• <a href="https://nmap.org/man/" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:text-cyan-300">Command Reference</a></div>
+                        <div>• <a href="https://nmap.org/nsedoc/" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:text-cyan-300">NSE Documentation</a></div>
                     </div>
                 </div>
                 
                 <div class="glass rounded-lg p-6 glow-green fade-in">
                     <h3 class="font-bold text-green-400 mb-4">Security Training</h3>
                     <div class="space-y-2 text-sm">
-                        <div>• <a href="https://www.offensive-security.com/" class="text-green-400 hover:text-green-300">Offensive Security</a></div>
-                        <div>• <a href="https://www.cybrary.it/" class="text-green-400 hover:text-green-300">Cybrary</a></div>
-                        <div>• <a href="https://www.sans.org/" class="text-green-400 hover:text-green-300">SANS Institute</a></div>
+                        <div>• <a href="https://www.offsec.com/" target="_blank" rel="noopener noreferrer" class="text-green-400 hover:text-green-300">OffSec</a></div>
+                        <div>• <a href="https://www.cybrary.it/" target="_blank" rel="noopener noreferrer" class="text-green-400 hover:text-green-300">Cybrary</a></div>
+                        <div>• <a href="https://www.sans.org/" target="_blank" rel="noopener noreferrer" class="text-green-400 hover:text-green-300">SANS Institute</a></div>
                     </div>
                 </div>
                 
                 <div class="glass rounded-lg p-6 glow-amber fade-in">
                     <h3 class="font-bold text-amber-400 mb-4">Practice Labs</h3>
                     <div class="space-y-2 text-sm">
-                        <div>• <a href="https://www.hackthebox.com/" class="text-amber-400 hover:text-amber-300">Hack The Box</a></div>
-                        <div>• <a href="https://tryhackme.com/" class="text-amber-400 hover:text-amber-300">TryHackMe</a></div>
-                        <div>• <a href="https://www.vulnhub.com/" class="text-amber-400 hover:text-amber-300">VulnHub</a></div>
+                        <div>• <a href="https://www.hackthebox.com/" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:text-amber-300">Hack The Box</a></div>
+                        <div>• <a href="https://tryhackme.com/" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:text-amber-300">TryHackMe</a></div>
+                        <div>• <a href="https://www.vulnhub.com/" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:text-amber-300">VulnHub</a></div>
                     </div>
                 </div>
             </div>
@@ -593,6 +593,7 @@
         </div>
     </footer>
     
+    <script src="common.js"></script>
     <script>
         class SafetyGuide {
             constructor() {
@@ -631,11 +632,7 @@
                         }
                     });
                 });
-                
-                // Mobile menu
-                document.getElementById('mobileMenuBtn').addEventListener('click', () => {
-                    alert('Mobile menu - navigate to other pages');
-                });
+
             }
             
             initializeAnimations() {
@@ -648,6 +645,7 @@
                     entries.forEach(entry => {
                         if (entry.isIntersecting) {
                             this.animateElement(entry.target);
+                            observer.unobserve(entry.target);
                         }
                     });
                 }, observerOptions);
@@ -658,6 +656,11 @@
             }
             
             animateElement(element) {
+                if (typeof anime !== 'function') {
+                    element.style.opacity = 1;
+                    element.style.transform = 'none';
+                    return;
+                }
                 if (element.classList.contains('fade-in')) {
                     anime({
                         targets: element,

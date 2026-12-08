@@ -1,9 +1,8 @@
 # 🔍 Nmap Command Builder - Interactive Cheat Sheet
 Transform complex Nmap commands into an intuitive visual experience! This interactive web application makes network reconnaissance accessible for cybersecurity professionals, students, and enthusiasts.
 
-[![GitHub Pages](https://img.shields.io/badge/Live-Demo-green.svg)](YOUR_LIVE_URL)
-[![License](https://img.shields.io/badge/License-Educational-blue.svg)](LICENSE)
-[![Technology](https://img.shields.io/badge/Tech-HTML%2FCSS%2FJS-orange.svg)](TECH_STACK)
+![License](https://img.shields.io/badge/License-Educational-blue.svg)
+![Technology](https://img.shields.io/badge/Tech-HTML%2FCSS%2FJS-orange.svg)
 
 &gt; **Transform Nmap mastery from memorization to intuition**
 
@@ -14,14 +13,6 @@ Forget static cheat sheets! This interactive toolkit brings Nmap to life with:
 - **Network Visualization**: See scanning scenarios play out in real-time  
 - **Safety-First Design**: Built-in legal guidelines protect users
 - **Professional Aesthetics**: Cyberpunk-inspired UI that's both beautiful and functional
-
-## 📸 Screenshots
-
-![Command Builder](screenshots/command-builder.png)
-*Interactive command generation with real-time syntax highlighting*
-
-![Network Simulator](screenshots/network-simulator.png)  
-*Visual network topology with simulated scan outputs*
 
 ## 🎯 Who Is This For?
 
@@ -34,7 +25,13 @@ Forget static cheat sheets! This interactive toolkit brings Nmap to life with:
 
 ## 🚀 Quick Start
 
-1. **Try the Live Demo**: [GitHub Pages URL]
+1. **Open it**: clone the repo and open `index.html` in a browser, or serve the folder locally:
+   ```bash
+   git clone https://github.com/cybersissons/NmapCommandBuilder.git
+   cd NmapCommandBuilder
+   python3 -m http.server 8000   # then visit http://localhost:8000
+   ```
+   To host it, enable GitHub Pages (Settings → Pages → deploy from the `main` branch, root folder).
 2. **Build Commands**: Select options, watch commands generate in real-time
 3. **Practice Safely**: Use the network simulator to understand scanning techniques
 4. **Learn Responsibly**: Review safety guidelines before real-world use
@@ -42,7 +39,7 @@ Forget static cheat sheets! This interactive toolkit brings Nmap to life with:
 ## ⚡ Interactive Features
 
 ### Command Builder
-- **50+ Configurable Options**: Scan types, timing, ports, scripts, output formats
+- **Configurable Options**: Scan types, timing templates, ports, NSE scripts, output formats and verbosity
 - **Smart Defaults**: Pre-configured templates for common scenarios
 - **Instant Feedback**: Real-time command preview with syntax highlighting
 - **One-Click Copy**: Copy commands to clipboard with visual feedback
@@ -89,7 +86,6 @@ This tool emphasizes **responsible use**:
 
 ## 📈 Performance Optimizations
 
-- **Lazy Loading**: Images and non-critical components
 - **Efficient Animations**: Hardware-accelerated CSS transforms
 - **Minimal Dependencies**: Carefully selected libraries
 - **Mobile Optimized**: Touch-friendly interactions
@@ -97,6 +93,16 @@ This tool emphasizes **responsible use**:
 ## 🤝 Contributing
 
 This is an educational demonstration project. For Nmap development, please contribute to the [official Nmap project](https://github.com/nmap/nmap).
+
+## 📁 Project Structure
+
+| File | Purpose |
+|------|---------|
+| `index.html` + `main.js` | Command builder |
+| `reference.html` | Searchable command reference |
+| `examples.html` | Network scan simulator |
+| `safety.html` | Legal and safety guidance |
+| `common.js` | Shared mobile menu, clipboard and HTML-escaping helpers |
 
 ## 📄 License
 
@@ -106,4 +112,3 @@ This educational project is provided as-is for learning purposes. Nmap is a trad
 
 **⚠️ Important**: This tool is for authorized security testing and educational purposes only. Always obtain proper permission before scanning networks.
 
-**🌐 Live Demo**: [Your GitHub Pages URL]
